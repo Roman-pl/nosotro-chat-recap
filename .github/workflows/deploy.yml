@@ -1,0 +1,38 @@
+name: Publish Nosotro Chat Recap
+on:
+  push:
+    branches: [main]
+    paths: ["chatik.part-*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/configure-pages@v5
+      - name: Verify and extract site package
+        run: |
+          cat chatik.part-{00..16} > "$RUNNER_TEMP/chatik.zip"
+          echo "a2a3053473e046fa698e3ff48f5e02cafca42f3398cd159cc553d9dc52d5de41  $RUNNER_TEMP/chatik.zip" | sha256sum --check --strict
+          mkdir -p public
+          unzip -q "$RUNNER_TEMP/chatik.zip" -d public
+          test -f public/index.html
+          test "$(find public -type f | wc -l)" -eq 1454
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ./public
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
