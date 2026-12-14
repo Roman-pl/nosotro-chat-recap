@@ -20,5 +20,7 @@ badge = (
 assert "'" not in badge and "`" not in badge
 html = html.replace(hook, "${u.name==='Mad Hikki'?'" + badge + "':''}" + hook)
 assert html.count("Архивариус чата") == 1
+from writing_style import apply_writing_style
+html = apply_writing_style(html)
 with path.open("w", encoding="utf-8", newline="") as out:
     out.write(html)
