@@ -1,26 +1,29 @@
 """Install profile-only additions after unpacking the verified base site."""
 from pathlib import Path
 import sys
+from writing_style import apply_writing_style
 
 path = Path(sys.argv[1])
 html = path.read_text(encoding="utf-8")
-hook = '${personTags(u.name)}</div></div><p class="story-lead">'
-assert html.count(hook) == 1, "Profile opening markup changed"
-badge = (
-    '<span class="profile-archivist-badge" style="display:inline-flex;align-items:center;'
-    'gap:.45em;margin-top:.42em;padding:.35em .65em;border:1px solid #bc883d;'
-    'border-radius:999px;background:#30261d;color:#ffdc89;font-weight:650;font-size:.81em">'
-    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">'
-    '<path d="M12 5.5C9 3.8 6.3 3.7 3 4.8v14c3.3-1.1 6-1 9 .7 3-1.7 5.7-1.8 9-.7v-14c-3.3-1.1-6-1-9 .7Z"'
-    ' fill="#efb84c" stroke="#ffe29d" stroke-width="1.25" stroke-linejoin="round"/>'
-    '<path d="M12 5.5v14M6 8.5c1.4-.2 2.5 0 3.5.4M6 11.6c1.4-.2 2.5 0 3.5.4m5 0c1-.4 2.1-.6 3.5-.4m-3.5-2.7c1-.4 2.1-.6 3.5-.4"'
-    ' stroke="#835116" stroke-width="1.2" stroke-linecap="round"/>'
-    '</svg><span>Архивариус чата</span></span>'
+edits = (
+    (
+        "const statuetteShapes={",
+        """const statuetteShapes={
+ book:'<path d="M32 17c-5-5-12-7-21-5v28c9-2 16 0 21 5 5-5 12-7 21-5V12c-9-2-16 0-21 5Z"/><path d="M32 17v28M17 18c4-.2 7 1 10 3m-10 5c4-.2 7 1 10 3m-10 5c4-.2 7 1 10 3m10-16c3-2 6-3 10-3m-10 11c3-2 6-3 10-3m-10 11c3-2 6-3 10-3"/>' ,""",
+    ),
+    (
+        "function statuetteKind(label){",
+        "function statuetteKind(label){if(label==='Архивариус чата')return 'book';",
+    ),
+    (
+        " const messageCounts=D.mediaByAuthor[u.name]",
+        " if(u.name==='Mad Hikki')mainTitles.push({label:'Архивариус чата',value:'',category:'main'});\n const messageCounts=D.mediaByAuthor[u.name]",
+    ),
 )
-assert "'" not in badge and "`" not in badge
-html = html.replace(hook, "${u.name==='Mad Hikki'?'" + badge + "':''}" + hook)
-assert html.count("Архивариус чата") == 1
-from writing_style import apply_writing_style
-html = apply_writing_style(html)
+for old,new in edits:
+    assert html.count(old)==1, f"Unexpected layout: {old}"
+    html=html.replace(old,new,1)
+assert "profile-archivist-badge" not in html
+html=apply_writing_style(html)
 with path.open("w", encoding="utf-8", newline="") as out:
     out.write(html)
